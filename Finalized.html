@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Azeem Agency OS v3.0 - Pro</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --bg: #0f172a; --card: #1e293b; --azeem-blue: #38bdf8;
+            --urgent-red: #ef4444; --success-green: #22c55e; --text: #f1f5f9;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; }
+        .nav-bar { display: flex; background: #020617; padding: 10px 20px; gap: 10px; border-bottom: 1px solid #334155; position: sticky; top: 0; z-index: 1000; }
+        .tab-btn { padding: 10px 20px; border: none; background: transparent; color: #94a3b8; cursor: pointer; font-weight: 600; border-radius: 8px; }
+        .tab-btn.active { background: var(--azeem-blue); color: var(--bg); }
+        .container { padding: 20px; }
+        .view { display: none; }
+        .view.active { display: block; }
+        .card { background: var(--card); border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th { text-align: left; padding: 12px; border-bottom: 2px solid #334155; color: var(--azeem-blue); }
+        td { padding: 12px; border-bottom: 1px solid #334155; }
+        tr.blocked-azeem { background: rgba(239, 68, 68, 0.25); border-left: 5px solid var(--urgent-red); }
+        
+        .btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; }
+        .btn-add { background: var(--azeem-blue); color: var(--bg); }
+        .btn-done { background: var(--success-green); color: var(--bg); }
+        .btn-delete { background: transparent; color: var(--urgent-red); cursor: pointer; font-size: 1.2rem; border: none; }
+        
+        .setup-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #334155; max-width: 450px; }
+        .link-chip { display: inline-flex; align-items: center; background: #334155; padding: 4px 12px; border-radius: 20px; margin: 4px; font-size: 0.9em; }
+        
+        .modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--card); padding: 30px; border-radius: 15px; z-index: 2000; border: 1px solid var(--azeem-blue); width: 450px; }
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1500; }
+        select, input { width: 100%; padding: 10px; margin: 10px 0; border-radius: 5px; border: 1px solid #334155; background: #0f172a; color: white; }
+        .progress-container { width: 100%; background: #334155; border-radius: 10px; height: 20px; margin: 10px 0; overflow: hidden;}
+        .progress-bar { height: 100%; background: var(--success-green); transition: width 0.4s; display: flex; align-items: center; justify-content: center; font-size: 0.8em; color: black; font-weight: bold;}
+    </style>
+</head>
+<body>
+
+<div class="nav-bar">
+    <button class="tab-btn active" onclick="showTab('azeem-view')">Azeem Today</button>
+    <button class="tab-btn" onclick="showTab('team-view')">Team Dashboard</button>
+    <button class="tab-btn" onclick="showTab('weekly-view')">Weekly Goals</button>
+    <button class="tab-btn" onclick="showTab('settings-view')">⚙️ System Setup</button>
+    <button class="btn" style="background:#64748b; margin-left:auto" onclick="takeSnapshot()">📸 Export JPG</button>
+</div>
+
+<div class="container" id="capture-area">
+    <div id="azeem-view" class="view active">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between">
+                <h2>👑 Azeem's Pipeline</h2>
+                <button class="btn btn-add" onclick="openTaskModal('azeem')">+ Add Manual Task</button>
+            </div>
+            <table id="azeem-table">
+                <thead><tr><th>Priority</th><th>Channel</th><th>Video #</th><th>Task</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="team-view" class="view">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between">
+                <h2>👥 Team Dashboard</h2>
+                <button class="btn btn-add" onclick="openTaskModal('team')">+ Assign Team Task</button>
+            </div>
+            <table id="team-table">
+                <thead><tr><th>Member</th><th>Channel</th><th>Video #</th><th>Task</th><th>Action</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="weekly-view" class="view">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between">
+                <h2>📊 Weekly Goal Tracker</h2>
+                <button class="btn btn-add" onclick="openGoalModal()">+ Add Weekly Goal</button>
+            </div>
+            <div id="weekly-goals-list" style="margin-top:20px"></div>
+        </div>
+    </div>
+
+    <div id="settings-view" class="view">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+            <div class="card">
+                <h3>📺 Channels</h3>
+                <div style="display:flex; gap:10px; margin-bottom:15px"><input type="text" id="ch-input"><button class="btn btn-add" onclick="addItem('channels', 'ch-input')">Add</button></div>
+                <div id="list-channels"></div>
+            </div>
+            <div class="card">
+                <h3>👥 Team</h3>
+                <div style="display:flex; gap:10px; margin-bottom:15px"><input type="text" id="mem-input"><button class="btn btn-add" onclick="addItem('members', 'mem-input')">Add</button></div>
+                <div id="list-members"></div>
+            </div>
+        </div>
+        <div class="card">
+            <h3>🔗 Channel Links</h3>
+            <div style="display:flex; gap:15px; align-items:center;">
+                <select id="link-mem-select" style="flex:1"></select>
+                <span>👉</span>
+                <select id="link-ch-select" style="flex:1"></select>
+                <button class="btn btn-add" onclick="linkMember()">Link</button>
+            </div>
+            <div id="link-display" style="margin-top:20px;"></div>
+        </div>
+    </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeModals()"></div>
+<div class="modal" id="task-modal">
+    <h3 id="modal-header">Assign Task</h3>
+    <select id="task-mem" onchange="filterChannelsByMember('task-mem','task-ch')"></select>
+    <select id="task-ch"></select>
+    <input type="number" id="task-vid" placeholder="Video Number">
+    <select id="task-type"></select>
+    <button class="btn btn-done" style="width:100%" onclick="saveTask()">Save Task</button>
+</div>
+
+<div class="modal" id="goal-modal">
+    <h3>Set Weekly Goal</h3>
+    <label>Member</label><select id="goal-mem" onchange="filterChannelsByMember('goal-mem','goal-ch')"></select>
+    <label>Channel</label><select id="goal-ch"></select>
+    <label>Task Type</label><select id="goal-task-type"></select>
+    <label>Video Numbers (comma separated: e.g. 5,6,7)</label>
+    <input type="text" id="goal-vids" placeholder="5, 6, 7">
+    <button class="btn btn-done" style="width:100%" onclick="saveGoal()">Set Goal</button>
+</div>
+
+<script>
+    const WORKFLOW = [
+        { id: 1, name: "Channel research", owner: "team" }, { id: 2, name: "Channel Research Sheet", owner: "azeem" },
+        { id: 3, name: "Channel Creation", owner: "azeem" }, { id: 4, name: "Logo/Banner/Description", owner: "team" },
+        { id: 5, name: "Task assignment Sheet", owner: "azeem" }, { id: 6, name: "Script Writing", owner: "azeem" },
+        { id: 7, name: "Voice Over", owner: "azeem" }, { id: 8, name: "Visuals & Images", owner: "team" },
+        { id: 9, name: "Video Editing", owner: "team" }, { id: 10, name: "Thumbnail", owner: "team" },
+        { id: 11, name: "Video SEO/KW", owner: "team" }, { id: 12, name: "Video Uploading", owner: "azeem" }
+    ];
+
+    let state = JSON.parse(localStorage.getItem('azeem_v3_pro')) || {
+        channels: [], members: [], memberLinks: {}, tasks: [], weeklyGoals: []
+    };
+
+    function save() { localStorage.setItem('azeem_v3_pro', JSON.stringify(state)); render(); }
+
+    function showTab(id) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(event) event.target.classList.add('active');
+    }
+
+    function render() {
+        const azeemT = document.querySelector('#azeem-table tbody');
+        const teamT = document.querySelector('#team-table tbody');
+        azeemT.innerHTML = ''; teamT.innerHTML = '';
+
+        state.tasks.forEach(t => {
+            if(t.status === "Done") return;
+            const tr = document.createElement('tr');
+            
+            if(t.owner === 'azeem') {
+                // SMART BOTTLENECK LOGIC
+                const member = t.assignedTo;
+                const memberPendingTasks = state.tasks.filter(mt => mt.assignedTo === member && mt.status === 'Pending' && mt.owner === 'team');
+                
+                // Red if: member has no other team tasks assigned at all, OR the only tasks left are for a different video
+                const isUrgent = memberPendingTasks.length === 0;
+                if(isUrgent) tr.classList.add('blocked-azeem');
+
+                tr.innerHTML = `<td>${isUrgent ? '🔥 RED ALERT' : 'Normal'}</td><td>${t.channel}</td><td>#${t.videoNum}</td><td>${t.taskName}</td><td>${t.status}</td><td><button class="btn btn-done" onclick="completeTask(${t.id})">Done</button></td>`;
+                azeemT.appendChild(tr);
+            } else {
+                tr.innerHTML = `<td>${t.assignedTo}</td><td>${t.channel}</td><td>#${t.videoNum}</td><td>${t.taskName}</td><td><button class="btn btn-done" onclick="completeTask(${t.id})">Done</button></td>`;
+                teamT.appendChild(tr);
+            }
+        });
+
+        renderSettings();
+        renderWeekly();
+    }
+
+    function completeTask(id) {
+        const task = state.tasks.find(t => t.id === id);
+        task.status = "Done";
+
+        // Sync with Weekly Goals
+        state.weeklyGoals.forEach(g => {
+            if(g.member === task.assignedTo && g.channel === task.channel && g.taskType === task.taskName) {
+                if(g.targetVids.includes(task.videoNum.toString())) {
+                    if(!g.completedVids.includes(task.videoNum.toString())) g.completedVids.push(task.videoNum.toString());
+                }
+            }
+        });
+
+        const next = WORKFLOW.find(w => w.id === task.stepId + 1);
+        if(next) {
+            state.tasks.push({
+                id: Date.now(), stepId: next.id, taskName: next.name,
+                channel: task.channel, videoNum: task.videoNum,
+                owner: next.owner, assignedTo: task.assignedTo, status: "Pending"
+            });
+        }
+        save();
+    }
+
+    function renderWeekly() {
+        const container = document.getElementById('weekly-goals-list');
+        container.innerHTML = state.weeklyGoals.map(g => {
+            const perc = Math.round((g.completedVids.length / g.targetVids.length) * 100);
+            return `
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between">
+                        <h3>${g.member} | ${g.channel} | ${g.taskType}</h3>
+                        <button class="btn-delete" onclick="deleteGoal(${g.id})">🗑️</button>
+                    </div>
+                    <p>Videos: ${g.targetVids.join(', ')}</p>
+                    <div class="progress-container"><div class="progress-bar" style="width:${perc}%">${perc}%</div></div>
+                    <p>Completed: ${g.completedVids.length} / ${g.targetVids.length}</p>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderSettings() {
+        document.getElementById('list-channels').innerHTML = state.channels.map(c => `<div class="setup-item"><span>${c}</span><button class="btn-delete" onclick="deleteItem('channels','${c}')">🗑️</button></div>`).join('');
+        document.getElementById('list-members').innerHTML = state.members.map(m => `<div class="setup-item"><span>${m}</span><button class="btn-delete" onclick="deleteItem('members','${m}')">🗑️</button></div>`).join('');
+        
+        const linkDisp = document.getElementById('link-display');
+        linkDisp.innerHTML = '';
+        for(let m in state.memberLinks) {
+            let chips = state.memberLinks[m].map(c => `<span class="link-chip">${c} <span style="cursor:pointer; margin-left:8px; color:var(--urgent-red)" onclick="removeLink('${m}','${c}')">🗑️</span></span>`).join('');
+            if(chips) linkDisp.innerHTML += `<div style="margin-bottom:10px"><strong>${m}:</strong> ${chips}</div>`;
+        }
+
+        document.getElementById('link-mem-select').innerHTML = state.members.map(m => `<option>${m}</option>`).join('');
+        document.getElementById('link-ch-select').innerHTML = state.channels.map(c => `<option>${c}</option>`).join('');
+        
+        // Modal Dropdowns
+        const memHtml = state.members.map(m => `<option>${m}</option>`).join('');
+        const taskHtml = WORKFLOW.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+        document.getElementById('task-mem').innerHTML = memHtml;
+        document.getElementById('task-type').innerHTML = taskHtml;
+        document.getElementById('goal-mem').innerHTML = memHtml;
+        document.getElementById('goal-task-type').innerHTML = WORKFLOW.filter(w => w.owner === 'team').map(w => `<option>${w.name}</option>`).join('');
+    }
+
+    function openGoalModal() {
+        document.getElementById('overlay').style.display = 'block';
+        document.getElementById('goal-modal').style.display = 'block';
+        filterChannelsByMember('goal-mem', 'goal-ch');
+    }
+
+    function saveGoal() {
+        const vids = document.getElementById('goal-vids').value.split(',').map(v => v.trim());
+        state.weeklyGoals.push({
+            id: Date.now(),
+            member: document.getElementById('goal-mem').value,
+            channel: document.getElementById('goal-ch').value,
+            taskType: document.getElementById('goal-task-type').value,
+            targetVids: vids,
+            completedVids: []
+        });
+        closeModals(); save();
+    }
+
+    function filterChannelsByMember(memId, chId) {
+        const mem = document.getElementById(memId).value;
+        const channels = state.memberLinks[mem] || [];
+        document.getElementById(chId).innerHTML = channels.map(c => `<option>${c}</option>`).join('');
+    }
+
+    function deleteGoal(id) { state.weeklyGoals = state.weeklyGoals.filter(g => g.id !== id); save(); }
+    function removeLink(m, c) { state.memberLinks[m] = state.memberLinks[m].filter(x => x !== c); save(); }
+    function deleteItem(key, val) { state[key] = state[key].filter(x => x !== val); save(); }
+    function linkMember() {
+        const m = document.getElementById('link-mem-select').value;
+        const c = document.getElementById('link-ch-select').value;
+        if(!state.memberLinks[m]) state.memberLinks[m] = [];
+        if(!state.memberLinks[m].includes(c)) state.memberLinks[m].push(c);
+        save();
+    }
+    function addItem(k, i) { const v = document.getElementById(i).value; if(v) { state[k].push(v); document.getElementById(i).value=''; save(); } }
+    function openTaskModal() { document.getElementById('overlay').style.display='block'; document.getElementById('task-modal').style.display='block'; filterChannelsByMember('task-mem','task-ch');}
+    function saveTask() {
+        const sid = parseInt(document.getElementById('task-type').value);
+        const wf = WORKFLOW.find(w => w.id === sid);
+        state.tasks.push({ id: Date.now(), stepId: sid, taskName: wf.name, channel: document.getElementById('task-ch').value, videoNum: document.getElementById('task-vid').value, owner: wf.owner, assignedTo: document.getElementById('task-mem').value, status: "Pending" });
+        closeModals(); save();
+    }
+    function closeModals() { document.querySelectorAll('.modal, .overlay').forEach(e => e.style.display='none'); }
+    async function takeSnapshot() {
+        const element = document.getElementById('capture-area');
+        const canvas = await html2canvas(element, { backgroundColor: '#0f172a' });
+        const link = document.createElement('a'); link.download = `Azeem_Agency_Report.jpg`; link.href = canvas.toDataURL("image/jpeg", 0.9); link.click();
+    }
+    render();
+</script>
+</body>
+</html>
